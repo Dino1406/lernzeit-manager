@@ -20,6 +20,10 @@ Mit dem Lernzeit-Manager planst du dein Studium realistisch, misst deine ungest�
 | R10 | C | Soll-Stunden-Vorschlag aus ECTS (ECTS × 30 h) | Lernziele (Typ Modul) |
 | R11 | C | Vorschlag zum Aufholen bei Rückstand (Minuten pro Woche bis zur Frist) | Dashboard |
 
+| R12 | C | Lernserie (Tage in Folge mit mind. 15 min) mit Wochenleiste und Rekord | Dashboard |
+| R13 | C | Lern-Dino „Lerni“ als Maskottchen, dessen Stimmung die Lernserie zeigt | Dashboard, Stoppuhr, Karteikarten |
+| R14 | C | Karteikarten-Manager mit Leitner-System (5 Fächer), Abfragemodus und Lernzeit-Buchung | Karteikarten |
+
 Dazu gibt es Login, Registrierung nur mit Hochschuladresse, Datenexport als JSON und Konto-Löschung.
 
 ## Technik
@@ -39,13 +43,13 @@ Dazu gibt es Login, Registrierung nur mit Hochschuladresse, Datenexport als JSON
 ```
 src/
 ├── app/                  Seiten (App Router)
-│   ├── (app)/            geschützter Bereich: Dashboard, Stoppuhr, Lernziele, Planung, Lernzeiten, Einstellungen
+│   ├── (app)/            geschützter Bereich: Dashboard, Stoppuhr, Lernziele, Planung, Karteikarten, Lernzeiten, Einstellungen
 │   ├── login, register   Anmeldung und Registrierung
 │   └── api/              tRPC-, Auth- und Cron-Endpunkte
 ├── components/           wiederverwendbare UI-Bausteine
-├── lib/domain.ts         reine Fachlogik (Netto-Lernzeit, Wochen, Soll-Ist, Erinnerungsregeln) – getestet
+├── lib/domain.ts         reine Fachlogik (Netto-Lernzeit, Wochen, Soll-Ist, Erinnerungen, Lernserie, Leitner) – getestet
 ├── server/
-│   ├── api/routers/      tRPC-Router: goals, planning, sessions, dashboard, account
+│   ├── api/routers/      tRPC-Router: goals, planning, sessions, flashcards, dashboard, account
 │   ├── db/               Schema, Migrationen, Seed mit Test-Accounts
 │   ├── auth.ts           Auth.js-Konfiguration
 │   └── reminders.ts      Erinnerungslogik (In-App und tägliche E-Mail)
@@ -53,6 +57,8 @@ src/
 ```
 
 **Stoppuhr:** Der Server speichert nur Zeitpunkte, also den Start und die Pausen als Intervalle. Die Anzeige berechnet die Netto-Zeit daraus, deshalb bleibt eine Messung auch bei Reload oder Browser-Absturz korrekt.
+
+**Karteikarten:** Leitner-System mit 5 Fächern (Wiederholung nach 1, 2, 4, 8 und 16 Tagen). Gewusste Karten wandern ein Fach weiter, nicht gewusste zurück in Fach 1. Ist der Stapel einem Lernziel zugeordnet, wird die Zeit einer Abfragerunde als Lernzeit gebucht und zählt für Fortschritt und Lernserie.
 
 **Erinnerungen:** Im kostenlosen Vercel-Plan laufen Cron Jobs höchstens einmal täglich. Deshalb gibt es zwei Wege:
 - eine tägliche E-Mail um 7 Uhr (`vercel.json`, Endpunkt `/api/cron/reminders`)
@@ -88,7 +94,7 @@ Die Test-Accounts legt `npm run db:seed` an. Ihre Adressen sind von der Domain-P
 
 | E-Mail | Passwort | Inhalt |
 |--------|----------|--------|
-| tutor@test.lernzeit.de | Tutor2026! | Beispieldaten: 4 Lernziele, Planung, 4 Wochen Lernzeiten |
+| tutor@test.lernzeit.de | Tutor2026! | Beispieldaten: 4 Lernziele, Planung, 4 Wochen Lernzeiten, Karteikarten-Stapel |
 | student@test.lernzeit.de | Student2026! | wie oben |
 | leer@test.lernzeit.de | Leer2026! | leeres Konto, um die App von Anfang an zu testen |
 

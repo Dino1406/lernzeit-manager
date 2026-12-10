@@ -106,3 +106,36 @@ export const sessionPauses = pgTable("session_pauses", {
 export type Goal = typeof goals.$inferSelect;
 export type StudyBlock = typeof studyBlocks.$inferSelect;
 export type StudySession = typeof studySessions.$inferSelect;
+
+/** Karteikarten-Stapel, optional einem Lernziel zugeordnet. */
+export const decks = pgTable("decks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Karteikarten im Leitner-System: Fach 1–5, fällig ab `dueDate`. */
+export const flashcards = pgTable("flashcards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  deckId: uuid("deck_id")
+    .notNull()
+    .references(() => decks.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  front: text("front").notNull(),
+  back: text("back").notNull(),
+  box: integer("box").notNull().default(1),
+  dueDate: date("due_date").notNull(),
+  reviewCount: integer("review_count").notNull().default(0),
+  correctCount: integer("correct_count").notNull().default(0),
+  lastReviewedAt: timestamp("last_reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Deck = typeof decks.$inferSelect;
+export type Flashcard = typeof flashcards.$inferSelect;

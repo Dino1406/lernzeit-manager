@@ -1,5 +1,5 @@
 import { and, asc, eq, gte } from "drizzle-orm";
-import { addDays, catchUpPerWeek, goalProgress, isoWeek, localDate, sollIst, weekStart } from "@/lib/domain";
+import { addDays, catchUpPerWeek, computeStreak, dinoMood, goalProgress, isoWeek, localDate, sollIst, weekStart } from "@/lib/domain";
 import { env } from "@/server/env";
 import { goals, studyBlocks, studySessions, weeklyPlans } from "@/server/db/schema";
 import { protectedProcedure, router } from "../trpc";
@@ -34,11 +34,13 @@ export const dashboardRouter = router({
     const istByGoal = new Map<string, number>();
     let todayMinutes = 0;
     let lastSessionDay: string | null = null;
+    const minutesByDay = new Map<string, number>();
     for (const s of sessions) {
       const d = sessionDay(s);
       const w = weekStart(d);
       istByWeek.set(w, (istByWeek.get(w) ?? 0) + s.netMinutes);
       istByGoal.set(s.goalId, (istByGoal.get(s.goalId) ?? 0) + s.netMinutes);
+      minutesByDay.set(d, (minutesByDay.get(d) ?? 0) + s.netMinutes);
       if (d === today) todayMinutes += s.netMinutes;
       if (!lastSessionDay || d > lastSessionDay) lastSessionDay = d;
     }
@@ -83,8 +85,12 @@ export const dashboardRouter = router({
       .sort((a, b) => (b.achievedAt ?? "").localeCompare(a.achievedAt ?? ""))
       .map((g) => ({ id: g.id, title: g.title, type: g.type, achievedAt: g.achievedAt, color: g.color }));
 
+    const streak = computeStreak(minutesByDay, today);
+
     return {
       today,
+      streak,
+      mood: dinoMood(streak),
       todayMinutes,
       week,
       weeks,

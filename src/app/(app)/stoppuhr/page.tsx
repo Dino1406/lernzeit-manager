@@ -7,6 +7,7 @@ import { formatClock, formatMinutes } from "@/lib/domain";
 import { useTRPC } from "@/trpc/react";
 import { useActiveTimer } from "@/components/useActiveTimer";
 import { Empty, ErrorText } from "@/components/ui";
+import { Dino } from "@/components/Dino";
 
 /** R04: Stoppuhr für ungestörte Lernzeit. Start mit höchstens zwei Klicks (Ziel wählen, Start). */
 export default function StopwatchPage() {
@@ -67,9 +68,10 @@ export default function StopwatchPage() {
         ) : (
           <>
             {saved !== null && (
-              <p className="mb-4 rounded-lg bg-green-50 p-2 text-sm text-green-800">
-                {saved > 0 ? `${formatMinutes(saved)} Lernzeit gespeichert ✔` : "Unter einer Minute – es wurde 0 min gespeichert."}
-              </p>
+              <div className="mb-4 flex items-center gap-3 rounded-xl bg-green-50 p-3 text-left text-sm text-green-800">
+                <Dino mood={saved > 0 ? "froh" : "wartet"} size={64} />
+                <span>{saved > 0 ? `Stark! ${formatMinutes(saved)} Lernzeit gespeichert.` : "Unter einer Minute – es wurde 0 min gespeichert."}</span>
+              </div>
             )}
             <div className="my-4 text-7xl font-bold tabular-nums tracking-tight text-slate-300">00:00</div>
             <div className="mx-auto flex max-w-sm gap-2">

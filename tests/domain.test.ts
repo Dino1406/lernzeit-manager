@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  computeStreak,
+  dinoMood,
   catchUpPerWeek,
   distributeEvenly,
   dueBlockReminders,
@@ -8,6 +10,7 @@ import {
   inactivityDays,
   isAllowedEmail,
   isoWeek,
+  leitnerNext,
   netMinutes,
   sollIst,
   validateDeadline,
@@ -123,5 +126,55 @@ describe("Registrierung", () => {
     const allowed = ["iu-study.org", "iu.org"];
     expect(isAllowedEmail("max.muster@iu-study.org", allowed)).toBe(true);
     expect(isAllowedEmail("max@gmail.com", allowed)).toBe(false);
+  });
+});
+
+
+describe("Lernserie und Lern-Dino", () => {
+  const m = (entries: [string, number][]) => new Map(entries);
+
+  it("zählt aufeinanderfolgende Lerntage inklusive heute", () => {
+    const s = computeStreak(m([["2026-12-08", 30], ["2026-12-09", 20], ["2026-12-10", 15]]), "2026-12-10");
+    expect(s.current).toBe(3);
+    expect(s.learnedToday).toBe(true);
+  });
+
+  it("lässt die Serie bestehen, wenn heute noch nicht gelernt wurde", () => {
+    const s = computeStreak(m([["2026-12-08", 30], ["2026-12-09", 20]]), "2026-12-10");
+    expect(s.current).toBe(2);
+    expect(dinoMood(s)).toBe("wartet");
+  });
+
+  it("reißt nach einem verpassten Tag ab und merkt sich die längste Serie", () => {
+    const s = computeStreak(m([["2026-12-01", 30], ["2026-12-02", 30], ["2026-12-03", 30], ["2026-12-08", 30]]), "2026-12-10");
+    expect(s.current).toBe(0);
+    expect(s.longest).toBe(3);
+    expect(dinoMood(s)).toBe("traurig");
+  });
+
+  it("zählt Tage unter der Mindestzeit nicht", () => {
+    const s = computeStreak(m([["2026-12-09", 10], ["2026-12-10", 40]]), "2026-12-10");
+    expect(s.current).toBe(1);
+    expect(s.last7.at(-2)).toEqual({ day: "2026-12-09", minutes: 10, counts: false });
+  });
+
+  it("ist bei jeder vollen Woche stolz", () => {
+    expect(dinoMood({ current: 7, learnedToday: true, longest: 7 })).toBe("stolz");
+    expect(dinoMood({ current: 0, learnedToday: false, longest: 0 })).toBe("neu");
+  });
+});
+
+describe("Karteikarten (Leitner-System)", () => {
+  it("schiebt gewusste Karten ein Fach weiter", () => {
+    expect(leitnerNext(1, true, "2026-12-10")).toEqual({ box: 2, dueDate: "2026-12-12" });
+    expect(leitnerNext(3, true, "2026-12-10")).toEqual({ box: 4, dueDate: "2026-12-18" });
+  });
+
+  it("bleibt höchstens in Fach 5", () => {
+    expect(leitnerNext(5, true, "2026-12-10")).toEqual({ box: 5, dueDate: "2026-12-26" });
+  });
+
+  it("setzt nicht gewusste Karten auf Fach 1 und heute fällig", () => {
+    expect(leitnerNext(4, false, "2026-12-10")).toEqual({ box: 1, dueDate: "2026-12-10" });
   });
 });

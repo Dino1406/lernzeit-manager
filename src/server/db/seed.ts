@@ -11,7 +11,7 @@ import { addDays, distributeEvenly, localDate } from "../../lib/domain";
 import * as s from "./schema";
 
 const TZ = process.env.APP_TIMEZONE || "Europe/Berlin";
-const client = postgres(process.env.DATABASE_URL!, { max: 1 });
+const client = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 const db = drizzle(client, { schema: s });
 
 const TEST_ACCOUNTS = [
@@ -66,6 +66,22 @@ async function seedDemo(userId: string) {
     }
   }
   await db.insert(s.studySessions).values(sessions);
+
+  // Karteikarten: ein Stapel zu Datenbanken, Karten in verschiedenen Fächern
+  const [deck] = await db.insert(s.decks).values({ userId, goalId: dbGoal.id, title: "Datenbanken – Grundbegriffe" }).returning();
+  const cards: [string, string, number][] = [
+    ["Was ist ein Primärschlüssel?", "Ein Attribut (oder eine Attributkombination), das jeden Datensatz einer Tabelle eindeutig identifiziert.", 3],
+    ["Was ist ein Fremdschlüssel?", "Ein Attribut, das auf den Primärschlüssel einer anderen Tabelle verweist und so Beziehungen herstellt.", 2],
+    ["Wann ist eine Relation in 1. Normalform?", "Wenn alle Attribute atomar sind, also keine Wiederholungsgruppen oder Listen enthalten.", 1],
+    ["Was verlangt die 2. Normalform zusätzlich?", "1NF und jedes Nicht-Schlüsselattribut hängt voll funktional vom gesamten Primärschlüssel ab.", 1],
+    ["Was verlangt die 3. Normalform zusätzlich?", "2NF und keine transitiven Abhängigkeiten von Nicht-Schlüsselattributen.", 1],
+    ["Unterschied INNER JOIN und LEFT JOIN?", "INNER JOIN liefert nur passende Zeilen beider Tabellen, LEFT JOIN alle Zeilen der linken Tabelle, ergänzt um passende der rechten (sonst NULL).", 2],
+    ["Wofür steht ACID?", "Atomicity, Consistency, Isolation, Durability – Eigenschaften zuverlässiger Transaktionen.", 4],
+    ["Was macht GROUP BY?", "Fasst Zeilen mit gleichen Werten zu Gruppen zusammen, meist für Aggregatfunktionen wie COUNT oder SUM.", 5],
+  ];
+  await db.insert(s.flashcards).values(
+    cards.map(([front, back, box], i) => ({ deckId: deck!.id, userId, front, back, box, dueDate: i < 5 ? today : addDays(today, box * 2) })),
+  );
 
   // Detailplanung: Lernblöcke der nächsten Tage inkl. Zwischenziel
   await db.insert(s.studyBlocks).values([

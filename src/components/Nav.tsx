@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/stoppuhr", label: "Stoppuhr", icon: "⏱" },
   { href: "/ziele", label: "Lernziele", icon: "🎯" },
   { href: "/planung", label: "Planung", icon: "🗓" },
+  { href: "/karteikarten", label: "Karteikarten", icon: "🗂" },
   { href: "/sitzungen", label: "Lernzeiten", icon: "📝" },
   { href: "/einstellungen", label: "Einstellungen", icon: "⚙️" },
 ];

@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatMinutes } from "@/lib/domain";
 import { useTRPC } from "@/trpc/react";
+import { Dino } from "@/components/Dino";
+import { StreakCard } from "@/components/StreakCard";
 import { Dot, Empty, GOAL_TYPES, Kpi, Progress, StatusBadge, fmtDate, fmtTime } from "@/components/ui";
 
 const h = (min: number | null) => (min === null ? null : Math.round((min / 60) * 10) / 10);
@@ -21,7 +23,8 @@ export default function DashboardPage() {
         <h1 className="h1 mb-6">Willkommen 👋</h1>
         <div className="card">
           <Empty>
-            Lege zuerst ein Lernziel an, zum Beispiel ein Modul oder eine Klausur.
+            <div className="mb-3 flex justify-center"><Dino mood="neu" size={140} /></div>
+            Hi, ich bin Lerni! Lege zuerst ein Lernziel an, zum Beispiel ein Modul oder eine Klausur.
             <div className="mt-4">
               <Link href="/ziele" className="btn">Erstes Lernziel anlegen</Link>
             </div>
@@ -37,6 +40,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="h1">Dashboard</h1>
+
+      <StreakCard streak={data.streak} mood={data.mood} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Heute gelernt" value={formatMinutes(data.todayMinutes)} sub={`${data.blocksToday.filter((b) => !b.done).length} Lernblock/-blöcke offen`} />

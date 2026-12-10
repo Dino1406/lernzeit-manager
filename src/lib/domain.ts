@@ -157,3 +157,69 @@ export function isAllowedEmail(email: string, allowedDomains: string[]): boolean
   if (allowedDomains.length === 0) return true;
   return allowedDomains.some((d) => domain === d || domain.endsWith(`.${d}`));
 }
+
+/** Mindestlernzeit pro Tag, damit ein Tag für die Lernserie zählt. */
+export const STREAK_MIN_MINUTES = 15;
+
+export type Streak = {
+  current: number;
+  longest: number;
+  learnedToday: boolean;
+  todayMinutes: number;
+  /** Die letzten 7 Tage (ältester zuerst) mit Minuten und ob der Tag zählt. */
+  last7: { day: string; minutes: number; counts: boolean }[];
+};
+
+/**
+ * Lernserie: aufeinanderfolgende Tage mit mindestens `minMinutes` Lernzeit.
+ * Heute darf noch offen sein – die Serie reißt erst, wenn gestern nicht gelernt wurde.
+ */
+export function computeStreak(minutesByDay: Map<string, number>, today: string, minMinutes = STREAK_MIN_MINUTES): Streak {
+  const counts = (d: string) => (minutesByDay.get(d) ?? 0) >= minMinutes;
+  const learnedToday = counts(today);
+  let current = 0;
+  let d = learnedToday ? today : addDays(today, -1);
+  while (counts(d)) {
+    current++;
+    d = addDays(d, -1);
+  }
+  let longest = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const day of [...minutesByDay.keys()].filter(counts).sort()) {
+    run = prev && addDays(prev, 1) === day ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    prev = day;
+  }
+  const last7 = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(today, i - 6);
+    return { day, minutes: minutesByDay.get(day) ?? 0, counts: counts(day) };
+  });
+  return { current, longest: Math.max(longest, current), learnedToday, todayMinutes: minutesByDay.get(today) ?? 0, last7 };
+}
+
+export type DinoMood = "stolz" | "froh" | "wartet" | "traurig" | "neu";
+
+/** Stimmung des Lern-Dinos abhängig von der Lernserie. */
+export function dinoMood(s: Pick<Streak, "current" | "learnedToday" | "longest">): DinoMood {
+  if (s.learnedToday && s.current > 0 && s.current % 7 === 0) return "stolz";
+  if (s.learnedToday) return "froh";
+  if (s.current > 0) return "wartet";
+  if (s.longest > 0) return "traurig";
+  return "neu";
+}
+
+/** Leitner-System: Wiederholungsabstand in Tagen je Fach (1–5). */
+export const LEITNER_INTERVALS = [1, 2, 4, 8, 16] as const;
+export const LEITNER_BOXES = LEITNER_INTERVALS.length;
+
+/**
+ * Nächstes Fach und Fälligkeit nach einer Abfrage.
+ * Gewusst: ein Fach weiter (höchstens Fach 5), fällig nach dem Abstand des neuen Fachs.
+ * Nicht gewusst: zurück in Fach 1, heute noch einmal fällig.
+ */
+export function leitnerNext(box: number, correct: boolean, today: string): { box: number; dueDate: string } {
+  if (!correct) return { box: 1, dueDate: today };
+  const next = Math.min(LEITNER_BOXES, Math.max(1, box) + 1);
+  return { box: next, dueDate: addDays(today, LEITNER_INTERVALS[next - 1]!) };
+}
