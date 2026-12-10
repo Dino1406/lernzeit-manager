@@ -61,8 +61,8 @@ export default function DashboardPage() {
               <YAxis tick={{ fontSize: 12 }} unit=" h" />
               <Tooltip formatter={(v) => (v === null ? "–" : `${v} h`)} />
               <Legend />
-              <Bar dataKey="Soll" fill="#c7d2fe" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Ist" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Soll" fill="#c7d2fe" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="Ist" fill="#4f46e5" radius={[4, 4, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

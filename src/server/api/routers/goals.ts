@@ -32,14 +32,17 @@ export const goalsRouter = router({
     .input(z.object({ includeArchived: z.boolean().default(false) }).optional())
     .query(async ({ ctx, input }) => {
       const rows = await ctx.db
-        .select({
-          goal: goals,
-          istMinutes: sql<number>`coalesce((select sum(${studySessions.netMinutes}) from ${studySessions} where ${studySessions.goalId} = ${goals.id} and ${studySessions.status} = 'beendet'), 0)`.mapWith(Number),
-        })
+        .select()
         .from(goals)
         .where(and(eq(goals.userId, ctx.userId), input?.includeArchived ? undefined : eq(goals.archived, false)))
         .orderBy(asc(goals.deadline));
-      return rows.map((r) => ({ ...r.goal, istMinutes: r.istMinutes }));
+      const sums = await ctx.db
+        .select({ goalId: studySessions.goalId, minutes: sql<number>`coalesce(sum(${studySessions.netMinutes}), 0)`.mapWith(Number) })
+        .from(studySessions)
+        .where(and(eq(studySessions.userId, ctx.userId), eq(studySessions.status, "beendet")))
+        .groupBy(studySessions.goalId);
+      const byGoal = new Map(sums.map((r) => [r.goalId, r.minutes]));
+      return rows.map((g) => ({ ...g, istMinutes: byGoal.get(g.id) ?? 0 }));
     }),
 
   create: protectedProcedure.input(goalInput).mutation(async ({ ctx, input }) => {
